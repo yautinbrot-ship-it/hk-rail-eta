@@ -2,7 +2,7 @@
 <html lang="zh-Hant-HK">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f1420">
 <title>全香港鐵路實時ETA</title>
 <link rel="manifest" href="manifest.json">
@@ -11,19 +11,26 @@
   :root{
     --bg:#0f1420; --panel:#1a2334; --panel2:#232f47; --line:#2e3c5a;
     --text:#f2f5fa; --sub:#9fb0c9; --accent:#ffd166; --green:#3ddc84; --red:#ff6b6b;
+    --tomato:#ff5347; --tomato2:#ff8a5c;
   }
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   body{margin:0; background:var(--bg); color:var(--text);
     font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;
     font-size:17px; line-height:1.45;}
-  header{padding:16px 16px 8px;}
-  header h1{font-size:24px; margin:0 0 2px;}
+  header{padding:calc(16px + env(safe-area-inset-top)) 16px 14px;
+    background:linear-gradient(155deg, rgba(255,83,71,.28), rgba(255,138,92,.08) 55%, rgba(255,83,71,0));
+    border-bottom:1px solid var(--line); border-radius:0 0 22px 22px;}
+  header .hwrap{display:flex; align-items:center; gap:13px; max-width:640px; margin:0 auto;}
+  header .mascot{width:56px; height:56px; border-radius:50%; object-fit:cover; flex:none;
+    border:2px solid var(--tomato); background:#173a7d; box-shadow:0 4px 14px rgba(255,83,71,.45);}
+  header h1{font-size:23px; margin:0 0 2px;}
   header p{margin:0; color:var(--sub); font-size:14px;}
   .tabs{position:sticky; top:0; z-index:10; display:flex; gap:8px; padding:10px 12px;
     background:var(--bg); border-bottom:1px solid var(--line);}
   .tab{flex:1; min-height:52px; border:1px solid var(--line); background:var(--panel);
     color:var(--text); border-radius:12px; font-size:19px; font-weight:700; cursor:pointer;}
-  .tab.active{background:#2b4acb; border-color:#2b4acb;}
+  .tab.active{background:linear-gradient(135deg, var(--tomato), var(--tomato2)); border-color:transparent;
+    box-shadow:0 4px 14px rgba(255,83,71,.35);}
   main{padding:12px; max-width:640px; margin:0 auto;}
   .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
   .chip{display:flex; align-items:center; gap:7px; min-height:46px; padding:8px 13px;
@@ -78,12 +85,24 @@
   table.bands tr.now td{color:var(--accent); font-weight:800;}
   .bigband{font-size:26px; font-weight:800; color:var(--accent); margin:4px 0;}
   footer{padding:14px 16px 26px; color:var(--sub); font-size:13px; text-align:center; max-width:640px; margin:0 auto;}
+  /* v1.1 版面 feel：卡片陰影、更新掣漸變、分鐘數字更突出 */
+  body{background:radial-gradient(900px 420px at 50% -140px, rgba(255,83,71,.14), rgba(255,83,71,0) 60%), var(--bg);}
+  .card{border-radius:16px; box-shadow:0 8px 22px rgba(0,0,0,.28);}
+  .stabtn{border-radius:14px;}
+  .refreshbtn{background:linear-gradient(135deg, rgba(255,83,71,.30), rgba(255,138,92,.16)); border-color:rgba(255,138,92,.5);}
+  .t-mins{font-size:26px;}
+  .chip.active{border-color:var(--tomato); box-shadow:0 0 0 1px var(--tomato) inset;}
 </style>
 </head>
 <body>
 <header>
-  <h1>🚇 全香港鐵路實時ETA</h1>
-  <p>港鐵 ・ 輕鐵 ・ 電車 — 下一班車仲有幾耐</p>
+  <div class="hwrap">
+    <img class="mascot" src="icon-192.png" alt="番茄仔">
+    <div>
+      <h1>🚇 全香港鐵路實時ETA</h1>
+      <p>港鐵 ・ 輕鐵 ・ 電車 — 下一班車仲有幾耐</p>
+    </div>
+  </div>
 </header>
 
 <nav class="tabs">
