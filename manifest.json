@@ -1,0 +1,1 @@
+{"background_color":"#0f1420","description":"港鐵、輕鐵實時到站時間，電車班次資訊","display":"standalone","icons":[{"sizes":"192x192","src":"icon-192.png","type":"image/png"},{"sizes":"512x512","src":"icon-512.png","type":"image/png"}],"lang":"zh-Hant-HK","name":"全香港鐵路實時ETA","orientation":"portrait","scope":".","short_name":"鐵路ETA","start_url":".","theme_color":"#0f1420"}

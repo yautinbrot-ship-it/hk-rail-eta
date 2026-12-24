@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f1420">
+<title>全香港鐵路實時ETA</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#0f1420; --panel:#1a2334; --panel2:#232f47; --line:#2e3c5a;
+    --text:#f2f5fa; --sub:#9fb0c9; --accent:#ffd166; --green:#3ddc84; --red:#ff6b6b;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--bg); color:var(--text);
+    font-family:system-ui,-apple-system,"PingFang HK","Microsoft JhengHei",sans-serif;
+    font-size:17px; line-height:1.45;}
+  header{padding:16px 16px 8px;}
+  header h1{font-size:24px; margin:0 0 2px;}
+  header p{margin:0; color:var(--sub); font-size:14px;}
+  .tabs{position:sticky; top:0; z-index:10; display:flex; gap:8px; padding:10px 12px;
+    background:var(--bg); border-bottom:1px solid var(--line);}
+  .tab{flex:1; min-height:52px; border:1px solid var(--line); background:var(--panel);
+    color:var(--text); border-radius:12px; font-size:19px; font-weight:700; cursor:pointer;}
+  .tab.active{background:#2b4acb; border-color:#2b4acb;}
+  main{padding:12px; max-width:640px; margin:0 auto;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px;}
+  .chip{display:flex; align-items:center; gap:7px; min-height:46px; padding:8px 13px;
+    background:var(--panel); border:1px solid var(--line); border-radius:999px;
+    color:var(--text); font-size:16px; font-weight:600; cursor:pointer;}
+  .chip .dot{width:14px; height:14px; border-radius:50%; flex:none;}
+  .chip.active{border-color:var(--accent); background:var(--panel2);}
+  .search{width:100%; padding:13px 14px; font-size:17px; border-radius:12px;
+    border:1px solid var(--line); background:var(--panel); color:var(--text); margin-bottom:10px;}
+  .search::placeholder{color:var(--sub);}
+  .stalist{display:flex; flex-direction:column; gap:6px; max-height:300px; overflow-y:auto; margin-bottom:14px;}
+  .stabtn{display:flex; justify-content:space-between; align-items:center; min-height:50px;
+    padding:10px 14px; background:var(--panel); border:1px solid var(--line); border-radius:12px;
+    color:var(--text); font-size:17px; cursor:pointer; text-align:left;}
+  .stabtn small{color:var(--sub); font-size:13px;}
+  .stabtn.active{border-color:var(--accent); background:var(--panel2);}
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:14px; margin-bottom:12px;}
+  .stahead{display:flex; justify-content:space-between; align-items:baseline; gap:8px; margin-bottom:4px;}
+  .stahead .name{font-size:22px; font-weight:800;}
+  .updated{color:var(--sub); font-size:13px; white-space:nowrap;}
+  .refreshbtn{width:100%; min-height:48px; margin:8px 0 12px; border-radius:12px; border:1px solid var(--line);
+    background:var(--panel2); color:var(--text); font-size:16px; font-weight:700; cursor:pointer;}
+  .dir{border-top:1px solid var(--line); padding-top:10px; margin-top:10px;}
+  .dir:first-of-type{border-top:none; margin-top:2px;}
+  .dir h3{margin:0 0 8px; font-size:17px; color:var(--accent);}
+  .train{display:flex; justify-content:space-between; align-items:center; gap:10px;
+    padding:9px 0; border-bottom:1px dashed rgba(255,255,255,.08);}
+  .train:last-child{border-bottom:none;}
+  .t-dest{font-size:18px; font-weight:700; display:block;}
+  .t-plat{color:var(--sub); font-size:13px;}
+  .t-mins{font-size:24px; font-weight:800; text-align:right; white-space:nowrap;}
+  .t-mins.arr{color:var(--green);}
+  .t-time{display:block; font-size:12px; color:var(--sub); font-weight:400;}
+  .plathead{font-size:16px; font-weight:800; color:var(--accent); margin:2px 0 6px;}
+  .routechip{display:inline-block; min-width:52px; text-align:center; padding:3px 8px; border-radius:8px;
+    background:#7b2d8b; color:#fff; font-weight:800; font-size:16px; margin-right:9px;}
+  .cars{color:var(--sub); font-size:13px;}
+  .empty{color:var(--sub); padding:10px 0;}
+  .err{color:var(--red);}
+  .delay{background:rgba(255,107,107,.14); border:1px solid var(--red); color:#ffb3b3;
+    border-radius:10px; padding:9px 12px; margin:8px 0; font-size:15px;}
+  .notice{background:rgba(255,209,102,.12); border:1px solid var(--accent); color:#ffe1a1;
+    border-radius:12px; padding:12px 14px; margin-bottom:12px; font-size:15px;}
+  .notice strong{color:var(--accent);}
+  .dirtoggle{display:flex; gap:8px; margin-bottom:12px;}
+  .dirtoggle button{flex:1; min-height:50px; border-radius:12px; border:1px solid var(--line);
+    background:var(--panel); color:var(--text); font-size:18px; font-weight:700; cursor:pointer;}
+  .dirtoggle button.active{background:#0e7a3d; border-color:#0e7a3d;}
+  table.bands{width:100%; border-collapse:collapse; font-size:15px;}
+  table.bands td, table.bands th{padding:8px 6px; border-bottom:1px solid var(--line); text-align:left;}
+  table.bands tr.now td{color:var(--accent); font-weight:800;}
+  .bigband{font-size:26px; font-weight:800; color:var(--accent); margin:4px 0;}
+  footer{padding:14px 16px 26px; color:var(--sub); font-size:13px; text-align:center; max-width:640px; margin:0 auto;}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚇 全香港鐵路實時ETA</h1>
+  <p>港鐵 ・ 輕鐵 ・ 電車 — 下一班車仲有幾耐</p>
+</header>
+
+<nav class="tabs">
+  <button class="tab active" data-tab="mtr">🚇 港鐵</button>
+  <button class="tab" data-tab="lrt">🚈 輕鐵</button>
+  <button class="tab" data-tab="tram">🚋 電車</button>
+</nav>
+
+<main>
+  <!-- ============ 港鐵 ============ -->
+  <section id="panel-mtr">
+    <div class="chips" id="lineChips"></div>
+    <input class="search" id="mtrSearch" type="search" placeholder="🔍 搜尋車站（例如：荃灣／金鐘）">
+    <div class="stalist" id="mtrStations"></div>
+    <div id="mtrResult"></div>
+  </section>
+
+  <!-- ============ 輕鐵 ============ -->
+  <section id="panel-lrt" hidden>
+    <input class="search" id="lrtSearch" type="search" placeholder="🔍 搜尋輕鐵站（例如：元朗／屯門）">
+    <div class="stalist" id="lrtStations"></div>
+    <div id="lrtResult"></div>
+  </section>
+
+  <!-- ============ 電車 ============ -->
+  <section id="panel-tram" hidden>
+    <div class="notice">⚠️ <strong>電車未有公開實時數據</strong>：電車公司並未開放實時到站 API，以下顯示嘅係<strong>一般班次資訊</strong>，唔係實時預報，實際班次會受路面交通影響。想睇實時班次，可以用電車公司官方 App。</div>
+    <div class="dirtoggle">
+      <button id="tramDirE" class="active">東行 往筲箕灣</button>
+      <button id="tramDirW">西行 往堅尼地城</button>
+    </div>
+    <input class="search" id="tramSearch" type="search" placeholder="🔍 搜尋電車站（例如：金鐘／北角）">
+    <div class="stalist" id="tramStations"></div>
+    <div id="tramInfo"></div>
+    <div class="card">
+      <div class="plathead">一般班次（主線，參考）</div>
+      <table class="bands" id="bandTable"></table>
+      <p style="color:var(--sub); font-size:13px; margin:10px 0 0;">服務時間約 06:00–00:00。跑馬地支線班次較疏，約每 10–20 分鐘一班。班距只作參考。</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  港鐵／輕鐵實時資料來源：DATA.GOV.HK・港鐵開放數據（每 30 秒自動更新）<br>
+  電車站名來源：香港電車官網；電車班次為一般資訊，並非實時數據。
+</footer>
+
+<script>
+"use strict";
+const DATA = {"mtr": [{"code": "TWL", "name": "荃灣綫", "color": "#E2231A", "stations": [{"c": "CEN", "z": "中環", "e": "Central"}, {"c": "ADM", "z": "金鐘", "e": "Admiralty"}, {"c": "TST", "z": "尖沙咀", "e": "Tsim Sha Tsui"}, {"c": "JOR", "z": "佐敦", "e": "Jordan"}, {"c": "YMT", "z": "油麻地", "e": "Yau Ma Tei"}, {"c": "MOK", "z": "旺角", "e": "Mong Kok"}, {"c": "PRE", "z": "太子", "e": "Prince Edward"}, {"c": "SSP", "z": "深水埗", "e": "Sham Shui Po"}, {"c": "CSW", "z": "長沙灣", "e": "Cheung Sha Wan"}, {"c": "LCK", "z": "茘枝角", "e": "Lai Chi Kok"}, {"c": "MEF", "z": "美孚", "e": "Mei Foo"}, {"c": "LAK", "z": "茘景", "e": "Lai King"}, {"c": "KWF", "z": "葵芳", "e": "Kwai Fong"}, {"c": "KWH", "z": "葵興", "e": "Kwai Hing"}, {"c": "TWH", "z": "大窩口", "e": "Tai Wo Hau"}, {"c": "TSW", "z": "荃灣", "e": "Tsuen Wan"}], "upTerm": "荃灣", "dnTerm": "中環"}, {"code": "ISL", "name": "港島綫", "color": "#0071CE", "stations": [{"c": "KET", "z": "堅尼地城", "e": "Kennedy Town"}, {"c": "HKU", "z": "香港大學", "e": "HKU"}, {"c": "SYP", "z": "西營盤", "e": "Sai Ying Pun"}, {"c": "SHW", "z": "上環", "e": "Sheung Wan"}, {"c": "CEN", "z": "中環", "e": "Central"}, {"c": "ADM", "z": "金鐘", "e": "Admiralty"}, {"c": "WAC", "z": "灣仔", "e": "Wan Chai"}, {"c": "CAB", "z": "銅鑼灣", "e": "Causeway Bay"}, {"c": "TIH", "z": "天后", "e": "Tin Hau"}, {"c": "FOH", "z": "炮台山", "e": "Fortress Hill"}, {"c": "NOP", "z": "北角", "e": "North Point"}, {"c": "QUB", "z": "鰂魚涌", "e": "Quarry Bay"}, {"c": "TAK", "z": "太古", "e": "Tai Koo"}, {"c": "SWH", "z": "西灣河", "e": "Sai Wan Ho"}, {"c": "SKW", "z": "筲箕灣", "e": "Shau Kei Wan"}, {"c": "HFC", "z": "杏花邨", "e": "Heng Fa Chuen"}, {"c": "CHW", "z": "柴灣", "e": "Chai Wan"}], "upTerm": "柴灣", "dnTerm": "堅尼地城"}, {"code": "KTL", "name": "觀塘綫", "color": "#00AB4E", "stations": [{"c": "WHA", "z": "黃埔", "e": "Whampoa"}, {"c": "HOM", "z": "何文田", "e": "Ho Man Tin"}, {"c": "YMT", "z": "油麻地", "e": "Yau Ma Tei"}, {"c": "MOK", "z": "旺角", "e": "Mong Kok"}, {"c": "PRE", "z": "太子", "e": "Prince Edward"}, {"c": "SKM", "z": "石硤尾", "e": "Shek Kip Mei"}, {"c": "KOT", "z": "九龍塘", "e": "Kowloon Tong"}, {"c": "LOF", "z": "樂富", "e": "Lok Fu"}, {"c": "WTS", "z": "黃大仙", "e": "Wong Tai Sin"}, {"c": "DIH", "z": "鑽石山", "e": "Diamond Hill"}, {"c": "CHH", "z": "彩虹", "e": "Choi Hung"}, {"c": "KOB", "z": "九龍灣", "e": "Kowloon Bay"}, {"c": "NTK", "z": "牛頭角", "e": "Ngau Tau Kok"}, {"c": "KWT", "z": "觀塘", "e": "Kwun Tong"}, {"c": "LAT", "z": "藍田", "e": "Lam Tin"}, {"c": "YAT", "z": "油塘", "e": "Yau Tong"}, {"c": "TIK", "z": "調景嶺", "e": "Tiu Keng Leng"}], "upTerm": "調景嶺", "dnTerm": "黃埔"}, {"code": "TML", "name": "屯馬綫", "color": "#923011", "stations": [{"c": "WKS", "z": "烏溪沙", "e": "Wu Kai Sha"}, {"c": "MOS", "z": "馬鞍山", "e": "Ma On Shan"}, {"c": "HEO", "z": "恆安", "e": "Heng On"}, {"c": "TSH", "z": "大水坑", "e": "Tai Shui Hang"}, {"c": "SHM", "z": "石門", "e": "Shek Mun"}, {"c": "CIO", "z": "第一城", "e": "City One"}, {"c": "STW", "z": "沙田圍", "e": "Sha Tin Wai"}, {"c": "CKT", "z": "車公廟", "e": "Che Kung Temple"}, {"c": "TAW", "z": "大圍", "e": "Tai Wai"}, {"c": "HIK", "z": "顯徑", "e": "Hin Keng"}, {"c": "DIH", "z": "鑽石山", "e": "Diamond Hill"}, {"c": "KAT", "z": "啟德", "e": "Kai Tak"}, {"c": "SUW", "z": "宋皇臺", "e": "Sung Wong Toi"}, {"c": "TKW", "z": "土瓜灣", "e": "To Kwa Wan"}, {"c": "HOM", "z": "何文田", "e": "Ho Man Tin"}, {"c": "HUH", "z": "紅磡", "e": "Hung Hom"}, {"c": "ETS", "z": "尖東", "e": "East Tsim Sha Tsui"}, {"c": "AUS", "z": "柯士甸", "e": "Austin"}, {"c": "NAC", "z": "南昌", "e": "Nam Cheong"}, {"c": "MEF", "z": "美孚", "e": "Mei Foo"}, {"c": "TWW", "z": "荃灣西", "e": "Tsuen Wan West"}, {"c": "KSR", "z": "錦上路", "e": "Kam Sheung Road"}, {"c": "YUL", "z": "元朗", "e": "Yuen Long"}, {"c": "LOP", "z": "朗屏", "e": "Long Ping"}, {"c": "TIS", "z": "天水圍", "e": "Tin Shui Wai"}, {"c": "SIH", "z": "兆康", "e": "Siu Hong"}, {"c": "TUM", "z": "屯門", "e": "Tuen Mun"}], "upTerm": "屯門", "dnTerm": "烏溪沙"}, {"code": "EAL", "name": "東鐵綫", "color": "#53B7E8", "stations": [{"c": "ADM", "z": "金鐘", "e": "Admiralty"}, {"c": "EXC", "z": "會展", "e": "Exhibition Centre"}, {"c": "HUH", "z": "紅磡", "e": "Hung Hom"}, {"c": "MKK", "z": "旺角東", "e": "Mong Kok East"}, {"c": "KOT", "z": "九龍塘", "e": "Kowloon Tong"}, {"c": "TAW", "z": "大圍", "e": "Tai Wai"}, {"c": "SHT", "z": "沙田", "e": "Sha Tin"}, {"c": "FOT", "z": "火炭", "e": "Fo Tan"}, {"c": "UNI", "z": "大學", "e": "University"}, {"c": "TAP", "z": "大埔墟", "e": "Tai Po Market"}, {"c": "TWO", "z": "太和", "e": "Tai Wo"}, {"c": "FAN", "z": "粉嶺", "e": "Fanling"}, {"c": "SHS", "z": "上水", "e": "Sheung Shui"}, {"c": "LOW", "z": "羅湖", "e": "Lo Wu"}, {"c": "LMC", "z": "落馬洲", "e": "Lok Ma Chau"}], "upTerm": "羅湖／落馬洲", "dnTerm": "金鐘"}, {"code": "TCL", "name": "東涌綫", "color": "#F7943E", "stations": [{"c": "HOK", "z": "香港", "e": "Hong Kong"}, {"c": "KOW", "z": "九龍", "e": "Kowloon"}, {"c": "OLY", "z": "奧運", "e": "Olympic"}, {"c": "NAC", "z": "南昌", "e": "Nam Cheong"}, {"c": "LAK", "z": "茘景", "e": "Lai King"}, {"c": "TSY", "z": "青衣", "e": "Tsing Yi"}, {"c": "SUN", "z": "欣澳", "e": "Sunny Bay"}, {"c": "TUC", "z": "東涌", "e": "Tung Chung"}], "upTerm": "東涌", "dnTerm": "香港"}, {"code": "AEL", "name": "機場快綫", "color": "#00888A", "stations": [{"c": "HOK", "z": "香港", "e": "Hong Kong"}, {"c": "KOW", "z": "九龍", "e": "Kowloon"}, {"c": "TSY", "z": "青衣", "e": "Tsing Yi"}, {"c": "AIR", "z": "機場", "e": "Airport"}, {"c": "AWE", "z": "博覽館", "e": "AsiaWorld-Expo"}], "upTerm": "博覽館", "dnTerm": "香港"}, {"code": "TKL", "name": "將軍澳綫", "color": "#7E4590", "stations": [{"c": "NOP", "z": "北角", "e": "North Point"}, {"c": "QUB", "z": "鰂魚涌", "e": "Quarry Bay"}, {"c": "YAT", "z": "油塘", "e": "Yau Tong"}, {"c": "TIK", "z": "調景嶺", "e": "Tiu Keng Leng"}, {"c": "TKO", "z": "將軍澳", "e": "Tseung Kwan O"}, {"c": "HAH", "z": "坑口", "e": "Hang Hau"}, {"c": "POA", "z": "寶琳", "e": "Po Lam"}, {"c": "LHP", "z": "康城", "e": "LOHAS Park"}], "upTerm": "寶琳／康城", "dnTerm": "北角"}, {"code": "SIL", "name": "南港島綫", "color": "#BAC429", "stations": [{"c": "ADM", "z": "金鐘", "e": "Admiralty"}, {"c": "OCP", "z": "海洋公園", "e": "Ocean Park"}, {"c": "WCH", "z": "黃竹坑", "e": "Wong Chuk Hang"}, {"c": "LET", "z": "利東", "e": "Lei Tung"}, {"c": "SOH", "z": "海怡半島", "e": "South Horizons"}], "upTerm": "海怡半島", "dnTerm": "金鐘"}, {"code": "DRL", "name": "迪士尼綫", "color": "#F173AC", "stations": [{"c": "DIS", "z": "迪士尼", "e": "Disneyland Resort"}, {"c": "SUN", "z": "欣澳", "e": "Sunny Bay"}], "upTerm": "欣澳", "dnTerm": "迪士尼"}], "staNames": {"AWE": "博覽館", "AIR": "機場", "TSY": "青衣", "KOW": "九龍", "HOK": "香港", "SUN": "欣澳", "DIS": "迪士尼", "LOW": "羅湖", "SHS": "上水", "FAN": "粉嶺", "TWO": "太和", "TAP": "大埔墟", "UNI": "大學", "FOT": "火炭", "SHT": "沙田", "TAW": "大圍", "KOT": "九龍塘", "MKK": "旺角東", "HUH": "紅磡", "EXC": "會展", "ADM": "金鐘", "LMC": "落馬洲", "CHW": "柴灣", "HFC": "杏花邨", "SKW": "筲箕灣", "SWH": "西灣河", "TAK": "太古", "QUB": "鰂魚涌", "NOP": "北角", "FOH": "炮台山", "TIH": "天后", "CAB": "銅鑼灣", "WAC": "灣仔", "CEN": "中環", "SHW": "上環", "SYP": "西營盤", "HKU": "香港大學", "KET": "堅尼地城", "TIK": "調景嶺", "YAT": "油塘", "LAT": "藍田", "KWT": "觀塘", "NTK": "牛頭角", "KOB": "九龍灣", "CHH": "彩虹", "DIH": "鑽石山", "WTS": "黃大仙", "LOF": "樂富", "SKM": "石硤尾", "PRE": "太子", "MOK": "旺角", "YMT": "油麻地", "HOM": "何文田", "WHA": "黃埔", "WKS": "烏溪沙", "MOS": "馬鞍山", "HEO": "恆安", "TSH": "大水坑", "SHM": "石門", "CIO": "第一城", "STW": "沙田圍", "CKT": "車公廟", "HIK": "顯徑", "KAT": "啟德", "SUW": "宋皇臺", "TKW": "土瓜灣", "ETS": "尖東", "AUS": "柯士甸", "NAC": "南昌", "MEF": "美孚", "TWW": "荃灣西", "KSR": "錦上路", "YUL": "元朗", "LOP": "朗屏", "TIS": "天水圍", "SIH": "兆康", "TUM": "屯門", "TUC": "東涌", "LAK": "茘景", "OLY": "奧運", "POA": "寶琳", "HAH": "坑口", "TKO": "將軍澳", "LHP": "康城", "TSW": "荃灣", "TWH": "大窩口", "KWH": "葵興", "KWF": "葵芳", "LCK": "茘枝角", "CSW": "長沙灣", "SSP": "深水埗", "JOR": "佐敦", "TST": "尖沙咀", "OCP": "海洋公園", "WCH": "黃竹坑", "LET": "利東", "SOH": "海怡半島"}, "lrt": [{"id": 1, "z": "屯門碼頭", "e": "Tuen Mun Ferry Pier"}, {"id": 10, "z": "美樂", "e": "Melody Garden"}, {"id": 15, "z": "蝴蝶", "e": "Butterfly"}, {"id": 20, "z": "輕鐵車廠", "e": "Light Rail Depot"}, {"id": 30, "z": "龍門", "e": "Lung Mun"}, {"id": 40, "z": "青山村", "e": "Tsing Shan Tsuen"}, {"id": 50, "z": "青雲", "e": "Tsing Wun"}, {"id": 60, "z": "建安", "e": "Kin On"}, {"id": 70, "z": "河田", "e": "Ho Tin"}, {"id": 75, "z": "蔡意橋", "e": "Choy Yee Bridge"}, {"id": 80, "z": "澤豐", "e": "Affluence"}, {"id": 90, "z": "屯門醫院", "e": "Tuen Mun Hospital"}, {"id": 100, "z": "兆康", "e": "Siu Hong"}, {"id": 110, "z": "麒麟", "e": "Kei Lun"}, {"id": 120, "z": "青松", "e": "Ching Chung"}, {"id": 130, "z": "建生", "e": "Kin Sang"}, {"id": 140, "z": "田景", "e": "Tin King"}, {"id": 150, "z": "良景", "e": "Leung King"}, {"id": 160, "z": "新圍", "e": "San Wai"}, {"id": 170, "z": "石排", "e": "Shek Pai"}, {"id": 180, "z": "山景(北)", "e": "Shan King (North)"}, {"id": 190, "z": "山景(南)", "e": "Shan King (South)"}, {"id": 200, "z": "鳴琴", "e": "Ming Kum"}, {"id": 212, "z": "大興(北)", "e": "Tai Hing (North)"}, {"id": 220, "z": "大興(南)", "e": "Tai Hing (South)"}, {"id": 230, "z": "銀圍", "e": "Ngan Wai"}, {"id": 240, "z": "兆禧", "e": "Siu Hei"}, {"id": 250, "z": "海皇路", "e": "Hoi Wong Road"}, {"id": 260, "z": "豐景園", "e": "Goodview Garden"}, {"id": 265, "z": "兆麟", "e": "Siu Lun"}, {"id": 270, "z": "安定", "e": "On Ting"}, {"id": 275, "z": "友愛", "e": "Yau Oi"}, {"id": 280, "z": "市中心", "e": "Town Centre"}, {"id": 295, "z": "屯門", "e": "Tuen Mun"}, {"id": 300, "z": "杯渡", "e": "Pui To"}, {"id": 310, "z": "何福堂", "e": "Hoh Fuk Tong"}, {"id": 320, "z": "新墟", "e": "San Hui"}, {"id": 330, "z": "景峰", "e": "Prime View"}, {"id": 340, "z": "鳳地", "e": "Fung Tei"}, {"id": 350, "z": "藍地", "e": "Lam Tei"}, {"id": 360, "z": "泥圍", "e": "Nai Wai"}, {"id": 370, "z": "鍾屋村", "e": "Chung Uk Tsuen"}, {"id": 380, "z": "洪水橋", "e": "Hung Shui Kiu"}, {"id": 390, "z": "塘坊村", "e": "Tong Fong Tsuen"}, {"id": 400, "z": "屏山", "e": "Ping Shan"}, {"id": 425, "z": "坑尾村", "e": "Hang Mei Tsuen"}, {"id": 430, "z": "天水圍", "e": "Tin Shui Wai"}, {"id": 435, "z": "天慈", "e": "Tin Tsz"}, {"id": 445, "z": "天耀", "e": "Tin Yiu"}, {"id": 448, "z": "樂湖", "e": "Locwood"}, {"id": 450, "z": "天湖", "e": "Tin Wu"}, {"id": 455, "z": "銀座", "e": "Ginza"}, {"id": 460, "z": "天瑞", "e": "Tin Shui"}, {"id": 468, "z": "頌富", "e": "Chung Fu"}, {"id": 480, "z": "天富", "e": "Tin Fu"}, {"id": 490, "z": "翠湖", "e": "Chestwood"}, {"id": 500, "z": "天榮", "e": "Tin Wing"}, {"id": 510, "z": "天悅", "e": "Tin Yuet"}, {"id": 520, "z": "天秀", "e": "Tin Sau"}, {"id": 530, "z": "濕地公園", "e": "Wetland Park"}, {"id": 540, "z": "天恒", "e": "Tin Heng"}, {"id": 550, "z": "天逸", "e": "Tin Yat"}, {"id": 560, "z": "水邊圍", "e": "Shui Pin Wai"}, {"id": 570, "z": "豐年路", "e": "Fung Nin Road"}, {"id": 580, "z": "康樂路", "e": "Hong Lok Road"}, {"id": 590, "z": "大棠路", "e": "Tai Tong Road"}, {"id": 600, "z": "元朗", "e": "Yuen Long"}, {"id": 920, "z": "三聖", "e": "Sam Shing"}], "tramW": [{"c": "SKT", "e": "Shau Kei Wan Terminus", "z": "筲箕灣總站"}, {"c": "02W", "e": "Chai Wan Road", "z": "柴灣道"}, {"c": "04W", "e": "Sun Sing Street", "z": "新成街"}, {"c": "06W", "e": "Hoi Foo Street", "z": "海富街"}, {"c": "08W", "e": "Holy Cross Path", "z": "聖十字徑"}, {"c": "10W", "e": "Tai Hong Street", "z": "太康街"}, {"c": "12W", "e": "Tai Koo Shing Road", "z": "太古城道"}, {"c": "14W", "e": "Kornhill", "z": "康山"}, {"c": "16W", "e": "Shipyard Lane", "z": "船塢里"}, {"c": "18W", "e": "Mount Parker Road", "z": "柏架山道"}, {"c": "20W", "e": "Finnie Street", "z": "芬尼街"}, {"c": "22W", "e": "Java Road", "z": "渣華道"}, {"c": "24W", "e": "Healthy Street East", "z": "健康東街"}, {"c": "26W", "e": "Healthy Street West", "z": "健康西街"}, {"c": "28W", "e": "Tin Chiu Street", "z": "電照街"}, {"c": "30W", "e": "Shu Kuk Street", "z": "書局街"}, {"c": "NPT", "e": "North Point Terminus", "z": "北角總站"}, {"c": "32W", "e": "North Point Road", "z": "北角道"}, {"c": "34W", "e": "Fortress Hill", "z": "炮台山"}, {"c": "36W", "e": "Jupiter Street", "z": "木星街"}, {"c": "38W", "e": "Lau Li Street", "z": "琉璃街"}, {"c": "40W", "e": "Lau Sin Street", "z": "留仙街"}, {"c": "42W", "e": "Victoria Park", "z": "維多利亞公園"}, {"c": "44W", "e": "Shelter Street", "z": "信德街"}, {"c": "CBT", "e": "Causeway Bay Terminus", "z": "銅鑼灣總站"}, {"c": "46W", "e": "Pennington Street", "z": "邊寧頓街"}, {"c": "48W", "e": "Paterson Street", "z": "百德新街"}, {"c": "105", "e": "Foo Ming Street", "z": "富明街"}, {"c": "106", "e": "Leighton Road", "z": "禮頓道"}, {"c": "107", "e": "Broadwood Road", "z": "樂活道"}, {"c": "108", "e": "Wong Nai Chung Road", "z": "黃泥涌道"}, {"c": "HVT_K", "e": "Happy Valley Terminus", "z": "跑馬地總站"}, {"c": "109", "e": "Hong Kong Cemetery", "z": "香港墳場"}, {"c": "110", "e": "Queen's Road East", "z": "皇后大道東"}, {"c": "111", "e": "Morrison Hill Road ", "z": "摩利臣山道"}, {"c": "112", "e": "Tin Lok Lane ", "z": "天樂里"}, {"c": "50W", "e": "Canal Road West", "z": "堅拿道西"}, {"c": "52W", "e": "Tonnochy Road", "z": "杜老誌道"}, {"c": "54W", "e": "Burrows Street", "z": "巴路士街"}, {"c": "56W", "e": "O'Brien Road", "z": "柯布連道"}, {"c": "58W", "e": "Swatow Street", "z": "汕頭街"}, {"c": "60W", "e": "Gresson Street", "z": "機利臣街"}, {"c": "62W", "e": "Arsenal Street", "z": "軍器廠街"}, {"c": "64W", "e": "Admiralty MTR Station", "z": "金鐘港鐵站"}, {"c": "66W", "e": "Cotton Tree Drive", "z": "紅棉道"}, {"c": "68W", "e": "Bank Street", "z": "銀行街"}, {"c": "70W", "e": "Pedder Street", "z": "畢打街"}, {"c": "72W", "e": "Pottinger Street", "z": "砵甸乍街"}, {"c": "74W", "e": "Gilman Street", "z": "機利文街"}, {"c": "76W", "e": "Man Wah Lane", "z": "文華里"}, {"c": "WM", "e": "Western Market Terminus", "z": "上環 (西港城) 總站"}, {"c": "78W", "e": "Macau Ferry Terminal", "z": "港澳碼頭"}, {"c": "80W", "e": "Connaught Road West", "z": "干諾道西 "}, {"c": "82W", "e": "Sutherland Street", "z": "修打蘭街"}, {"c": "84W", "e": "Eastern Street", "z": "東邊街"}, {"c": "86W", "e": "Western Street", "z": "西邊街"}, {"c": "88W", "e": "Water Street", "z": "水街"}, {"c": "90W", "e": "Whitty Street", "z": "屈地街"}, {"c": "92W", "e": "Hill Road", "z": "山道"}, {"c": "94W", "e": "Whitty Street Depot", "z": "屈地街電車廠"}, {"c": "96W", "e": "Queen's Road West", "z": "皇后大道西"}, {"c": "98W", "e": "Kennedy Town Praya", "z": "堅尼地城海傍"}, {"c": "100W", "e": "Sands Street", "z": "山市街"}, {"c": "102W", "e": "Smithfield", "z": "士美菲路"}, {"c": "104W", "e": "Davis Street", "z": "爹核士街"}, {"c": "KTT", "e": "Kennedy Town Terminus", "z": "堅尼地城總站"}], "tramE": [{"c": "KTT", "e": "Kennedy Town Terminus", "z": "堅尼地城總站"}, {"c": "01E", "e": "North Street", "z": "北街"}, {"c": "03E", "e": "Holland Street", "z": "荷蘭街"}, {"c": "05E", "e": "Queen's Road West", "z": "皇后大道西"}, {"c": "07E", "e": "Hill Road", "z": "山道"}, {"c": "WST", "e": "Shek Tong Tsui Terminus", "z": "石塘咀總站"}, {"c": "09E", "e": "Whitty Street", "z": "屈地街"}, {"c": "11E", "e": "Water Street", "z": "水街"}, {"c": "13E", "e": "Western Street", "z": "西邊街"}, {"c": "15E", "e": "Eastern Street", "z": "東邊街"}, {"c": "17E", "e": "Queen Street", "z": "皇后街"}, {"c": "19E", "e": "Macau Ferry Terminal", "z": "港澳碼頭"}, {"c": "WMT", "e": "Western Market Terminus", "z": "上環 (西港城) 總站"}, {"c": "21E", "e": "Hillier Street", "z": "禧利街"}, {"c": "23E", "e": "Gilman Street", "z": "機利文街"}, {"c": "25E", "e": "Jubilee Street", "z": "租庇利街"}, {"c": "27E", "e": "Pedder Street", "z": "畢打街"}, {"c": "29E", "e": "Ice House Street", "z": "雪廠街"}, {"c": "31E", "e": "Bank Street", "z": "銀行街"}, {"c": "33E", "e": "Murray Road", "z": "美利道"}, {"c": "35E", "e": "Admiralty MTR Station", "z": "金鐘港鐵站"}, {"c": "37E", "e": "Arsenal Street", "z": "軍器廠街"}, {"c": "39E", "e": "Fenwick Street", "z": "分域街"}, {"c": "41E", "e": "Luard Road", "z": "盧押道"}, {"c": "43E", "e": "O'Brien Road", "z": "柯布連道"}, {"c": "45E", "e": "Fleming Road", "z": "菲林明道"}, {"c": "47E", "e": "Tonnochy Road", "z": "杜老誌道"}, {"c": "49E", "e": "Canal Road West", "z": "堅拿道西"}, {"c": "105", "e": "Foo Ming Street", "z": "富明街"}, {"c": "106", "e": "Leighton Road ", "z": "禮頓道"}, {"c": "107", "e": "Broadwood Road", "z": "樂活道"}, {"c": "108", "e": "Wong Nai Chung Road", "z": "黃泥涌道"}, {"c": "HVT_B", "e": "Happy Valley Terminus", "z": "跑馬地總站"}, {"c": "109", "e": "Hong Kong Cemetery", "z": "香港墳場"}, {"c": "110", "e": "Queen's Road East", "z": "皇后大道東"}, {"c": "111", "e": "Morrison Hill Road ", "z": "摩利臣山道"}, {"c": "112", "e": "Tin Lok Lane ", "z": "天樂里"}, {"c": "51E", "e": "Percival Street", "z": "波斯富街"}, {"c": "53E", "e": "Paterson Street", "z": "百德新街"}, {"c": "55E", "e": "Shelter Street", "z": "信德街"}, {"c": "57E", "e": "Victoria Park", "z": "維多利亞公園"}, {"c": "59E", "e": "Hing Fat Street", "z": "興發街"}, {"c": "61E", "e": "Wing Hing Street", "z": "永興街"}, {"c": "63E", "e": "Jupiter Street", "z": "木星街"}, {"c": "65E", "e": "Fortress Hill ", "z": "炮台山"}, {"c": "67E", "e": "Chun Yeung Street ", "z": "春秧街"}, {"c": "69E", "e": "North Point Road", "z": "北角道"}, {"c": "71E", "e": "Shu Kuk Street", "z": "書局街"}, {"c": "73E", "e": "Tin Chiu Street", "z": "電照街"}, {"c": "75E", "e": "Healthy Street West", "z": "健康西街"}, {"c": "77E", "e": "Healthy Street East", "z": "健康東街"}, {"c": "79E", "e": "Java Road", "z": "渣華道"}, {"c": "81E", "e": "Finnie Street", "z": "芬尼街"}, {"c": "83E", "e": "Mount Parker Road", "z": "柏架山道"}, {"c": "85E", "e": "Shipyard Lane", "z": "船塢里"}, {"c": "87E", "e": "Kornhill", "z": "康山"}, {"c": "89E", "e": "Tai Koo Shing Road", "z": "太古城道"}, {"c": "91E", "e": "Tai Hong Street", "z": "太康街"}, {"c": "93E", "e": "Tai On Street", "z": "太安街"}, {"c": "95E", "e": "Hoi Foo Street", "z": "海富街"}, {"c": "97E", "e": "Sai Wan Ho Depot", "z": "西灣河電車廠"}, {"c": "99E", "e": "Nam Hong Street", "z": "南康街"}, {"c": "101E", "e": "Chai Wan Road", "z": "柴灣道"}, {"c": "SKT", "e": "Shau Kei Wan Terminus", "z": "筲箕灣總站"}]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const state = { tab: "mtr", line: "TWL", sta: null, lrtStop: 600, lrtLoaded: false, tramDir: "E", tramStop: null };
+
+function timeNow(){ return new Date().toLocaleTimeString("zh-HK", { hour12: false }); }
+
+/* ---------- 分頁 ---------- */
+document.querySelectorAll(".tab").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(b => b.classList.toggle("active", b === btn));
+    state.tab = btn.dataset.tab;
+    ["mtr", "lrt", "tram"].forEach(t => { $("#panel-" + t).hidden = (t !== state.tab); });
+    if (state.tab === "lrt" && !state.lrtLoaded) loadLRT();
+    if (state.tab === "tram") renderTramInfo();
+  });
+});
+
+/* ---------- 港鐵 ---------- */
+function lineObj(){ return DATA.mtr.find(l => l.code === state.line); }
+
+function renderLines(){
+  $("#lineChips").innerHTML = DATA.mtr.map(l =>
+    `<button class="chip ${l.code === state.line ? "active" : ""}" data-line="${l.code}">
+       <span class="dot" style="background:${l.color}"></span>${esc(l.name)}</button>`).join("");
+  document.querySelectorAll("#lineChips .chip").forEach(ch => {
+    ch.addEventListener("click", () => {
+      state.line = ch.dataset.line; state.sta = null;
+      renderLines(); renderMtrStations($("#mtrSearch").value.trim());
+      $("#mtrResult").innerHTML = `<div class="card"><div class="empty">👆 請喺上面揀一個車站，即刻睇到下一班車。</div></div>`;
+    });
+  });
+}
+
+function renderMtrStations(filter){
+  const L = lineObj();
+  const list = L.stations.filter(s => !filter || s.z.includes(filter) || s.e.toLowerCase().includes(filter.toLowerCase()));
+  $("#mtrStations").innerHTML = list.length ? list.map(s =>
+    `<button class="stabtn ${s.c === state.sta ? "active" : ""}" data-sta="${s.c}">
+       <span>${esc(s.z)}</span><small>${esc(s.e)}</small></button>`).join("")
+    : `<div class="empty">搵唔到呢個站，試下其他寫法。</div>`;
+  document.querySelectorAll("#mtrStations .stabtn").forEach(b => {
+    b.addEventListener("click", () => { state.sta = b.dataset.sta; renderMtrStations($("#mtrSearch").value.trim()); loadMTR(); });
+  });
+}
+$("#mtrSearch").addEventListener("input", e => renderMtrStations(e.target.value.trim()));
+
+function trainRow(t){
+  const dest = DATA.staNames[t.dest] || t.dest;
+  const mins = parseInt(t.ttnt, 10);
+  const label = isNaN(mins) ? "" : (mins <= 0 ? "即將到達" : mins + " 分鐘");
+  return `<div class="train">
+    <div><span class="t-dest">往 ${esc(dest)}</span><span class="t-plat">${esc(t.plat)} 號月台</span></div>
+    <div class="t-mins ${mins <= 0 ? "arr" : ""}">${label}<span class="t-time">${esc(String(t.time || "").slice(11, 16))}</span></div>
+  </div>`;
+}
+
+function dirCard(title, arr){
+  const list = (arr || []).filter(t => t.valid !== "N").slice(0, 4);
+  return `<div class="dir"><h3>${esc(title)}</h3>` +
+    (list.length ? list.map(trainRow).join("") : `<div class="empty">暫無班次（可能已過服務時間）</div>`) + `</div>`;
+}
+
+async function loadMTR(silent){
+  if (!state.sta) return;
+  const line = state.line, sta = state.sta, L = lineObj();
+  const staObj = L.stations.find(s => s.c === sta);
+  if (!silent) $("#mtrResult").innerHTML = `<div class="card"><div class="empty">載入緊 ${esc(staObj ? staObj.z : sta)} 班次…</div></div>`;
+  try {
+    const r = await fetch(`https://rt.data.gov.hk/v1/transport/mtr/getSchedule.php?line=${line}&sta=${sta}&lang=tc`);
+    const j = await r.json();
+    if (state.sta !== sta || state.line !== line) return;
+    const d = (j.data || {})[line + "-" + sta];
+    let html = `<div class="card">
+      <div class="stahead"><span class="name">${esc(staObj ? staObj.z : sta)}</span><span class="updated">最後更新 ${timeNow()}</span></div>
+      <div style="color:var(--sub); font-size:14px;">${esc(L.name)}</div>`;
+    if (j.isdelay === "Y") html += `<div class="delay">⚠️ 港鐵提示：列車服務可能受阻，班次或有延誤。</div>`;
+    html += d ? dirCard("往 " + L.upTerm, d.UP) + dirCard("往 " + L.dnTerm, d.DOWN)
+              : `<div class="empty">暫時未有班次資料（可能已過服務時間）。</div>`;
+    html += `<button class="refreshbtn" id="mtrRefresh">🔄 即刻更新</button></div>`;
+    $("#mtrResult").innerHTML = html;
+    $("#mtrRefresh").addEventListener("click", () => loadMTR());
+  } catch (e) {
+    if (!silent) $("#mtrResult").innerHTML = `<div class="card"><div class="empty err">⚠️ 載入唔到班次，請檢查網絡再試。</div>
+      <button class="refreshbtn" id="mtrRefresh">🔄 再試一次</button></div>`;
+    const b = $("#mtrRefresh"); if (b) b.addEventListener("click", () => loadMTR());
+  }
+}
+
+/* ---------- 輕鐵 ---------- */
+function renderLrtStations(filter){
+  const list = DATA.lrt.filter(s => !filter || s.z.includes(filter) || s.e.toLowerCase().includes(filter.toLowerCase()) || String(s.id) === filter);
+  $("#lrtStations").innerHTML = list.length ? list.map(s =>
+    `<button class="stabtn ${s.id === state.lrtStop ? "active" : ""}" data-id="${s.id}">
+       <span>${esc(s.z)}</span><small>${esc(s.e)}</small></button>`).join("")
+    : `<div class="empty">搵唔到呢個站，試下其他寫法。</div>`;
+  document.querySelectorAll("#lrtStations .stabtn").forEach(b => {
+    b.addEventListener("click", () => { state.lrtStop = parseInt(b.dataset.id, 10); renderLrtStations($("#lrtSearch").value.trim()); loadLRT(); });
+  });
+}
+$("#lrtSearch").addEventListener("input", e => renderLrtStations(e.target.value.trim()));
+
+function lrtRouteRow(r){
+  const cars = r.train_length === 2 ? "雙卡" : (r.train_length === 1 ? "單卡" : "");
+  return `<div class="train">
+    <div><span class="routechip">${esc(r.route_no)}</span><span class="t-dest" style="display:inline;">往 ${esc(r.dest_ch || "")}</span>
+    ${cars ? `<div class="cars">${cars}列車</div>` : ""}</div>
+    <div class="t-mins">${esc(r.time_ch || "")}</div>
+  </div>`;
+}
+
+async function loadLRT(silent){
+  const id = state.lrtStop;
+  const stop = DATA.lrt.find(s => s.id === id);
+  if (!silent) $("#lrtResult").innerHTML = `<div class="card"><div class="empty">載入緊 ${esc(stop ? stop.z : id)} 班次…</div></div>`;
+  try {
+    const r = await fetch(`https://rt.data.gov.hk/v1/transport/mtr/lrt/getSchedule?station_id=${id}`);
+    const j = await r.json();
+    if (state.lrtStop !== id) return;
+    state.lrtLoaded = true;
+    const plats = (j.platform_list || []).filter(p => (p.route_list || []).length);
+    let html = `<div class="card">
+      <div class="stahead"><span class="name">${esc(stop ? stop.z : id)}</span><span class="updated">最後更新 ${timeNow()}</span></div>
+      <div style="color:var(--sub); font-size:14px;">輕鐵 ${esc(stop ? stop.e : "")}</div>`;
+    html += plats.length ? plats.map(p =>
+      `<div class="dir"><div class="plathead">${esc(p.platform_id)} 號月台</div>${p.route_list.map(lrtRouteRow).join("")}</div>`).join("")
+      : `<div class="empty">暫無班次（可能已過服務時間）。</div>`;
+    html += `<button class="refreshbtn" id="lrtRefresh">🔄 即刻更新</button></div>`;
+    $("#lrtResult").innerHTML = html;
+    $("#lrtRefresh").addEventListener("click", () => loadLRT());
+  } catch (e) {
+    if (!silent) $("#lrtResult").innerHTML = `<div class="card"><div class="empty err">⚠️ 載入唔到班次，請檢查網絡再試。</div>
+      <button class="refreshbtn" id="lrtRefresh">🔄 再試一次</button></div>`;
+    const b = $("#lrtRefresh"); if (b) b.addEventListener("click", () => loadLRT());
+  }
+}
+
+/* ---------- 電車（班次資訊模式，非實時） ---------- */
+const HEADWAYS = [
+  [360, 450, "清晨", "約 5–10 分鐘一班"],
+  [450, 570, "早上繁忙時間", "約 3–6 分鐘一班"],
+  [570, 990, "日間", "約 4–7 分鐘一班"],
+  [990, 1170, "黃昏繁忙時間", "約 3–6 分鐘一班"],
+  [1170, 1320, "晚上", "約 6–10 分鐘一班"],
+  [1320, 1440, "深夜", "約 8–12 分鐘一班"]
+];
+function fmtMin(m){ return String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"); }
+function currentBandIdx(){
+  const m = new Date().getHours() * 60 + new Date().getMinutes();
+  return HEADWAYS.findIndex(b => m >= b[0] && m < b[1]);
+}
+function tramStops(){ return state.tramDir === "E" ? DATA.tramE : DATA.tramW; }
+
+function renderTramStations(filter){
+  const list = tramStops().filter(s => !filter || s.z.includes(filter) || s.e.toLowerCase().includes(filter.toLowerCase()));
+  $("#tramStations").innerHTML = list.length ? list.map(s =>
+    `<button class="stabtn ${s.c === state.tramStop ? "active" : ""}" data-code="${esc(s.c)}">
+       <span>${esc(s.z)}</span><small>${esc(s.e)}</small></button>`).join("")
+    : `<div class="empty">呢個方向搵唔到呢個站。</div>`;
+  document.querySelectorAll("#tramStations .stabtn").forEach(b => {
+    b.addEventListener("click", () => { state.tramStop = b.dataset.code; renderTramStations($("#tramSearch").value.trim()); renderTramInfo(); });
+  });
+}
+$("#tramSearch").addEventListener("input", e => renderTramStations(e.target.value.trim()));
+$("#tramDirE").addEventListener("click", () => setTramDir("E"));
+$("#tramDirW").addEventListener("click", () => setTramDir("W"));
+function setTramDir(d){
+  state.tramDir = d; state.tramStop = null;
+  $("#tramDirE").classList.toggle("active", d === "E");
+  $("#tramDirW").classList.toggle("active", d === "W");
+  renderTramStations($("#tramSearch").value.trim()); renderTramInfo();
+}
+
+function renderTramInfo(){
+  const idx = currentBandIdx();
+  const band = idx >= 0 ? HEADWAYS[idx] : null;
+  const stop = tramStops().find(s => s.c === state.tramStop);
+  let html = `<div class="card">`;
+  if (stop) {
+    html += `<div class="stahead"><span class="name">${esc(stop.z)}</span></div>
+      <div style="color:var(--sub); font-size:14px;">${esc(stop.e)}・${state.tramDir === "E" ? "東行 往筲箕灣" : "西行 往堅尼地城"}</div>`;
+  } else {
+    html += `<div class="plathead">${state.tramDir === "E" ? "東行 往筲箕灣" : "西行 往堅尼地城"}</div>
+      <div style="color:var(--sub); font-size:14px;">👆 揀一個站，睇呢個時段一般幾耐一班車。</div>`;
+  }
+  html += band
+    ? `<div style="margin-top:10px;">而家時段（${esc(band[2])}）一般班次：</div><div class="bigband">${esc(band[3])}</div>
+       <div style="color:var(--sub); font-size:13px;">只係一般班距參考，唔係實時預報；路面交通會影響實際班次。</div>`
+    : `<div style="margin-top:10px;">而家係非服務時間（約 00:00–06:00），頭班車約早上 6 點開出。</div>`;
+  html += `</div>`;
+  $("#tramInfo").innerHTML = html;
+  $("#bandTable").innerHTML = `<tr><th>時段</th><th>一般班距</th></tr>` + HEADWAYS.map((b, i) =>
+    `<tr class="${i === idx ? "now" : ""}"><td>${fmtMin(b[0])}–${fmtMin(b[1])} ${esc(b[2])}${i === idx ? "（而家）" : ""}</td><td>${esc(b[3])}</td></tr>`).join("");
+}
+
+/* ---------- 自動更新（每 30 秒） ---------- */
+setInterval(() => {
+  if (state.tab === "mtr") loadMTR(true);
+  else if (state.tab === "lrt" && state.lrtLoaded) loadLRT(true);
+  else if (state.tab === "tram") renderTramInfo();
+}, 30000);
+
+/* ---------- 初始化 ---------- */
+renderLines();
+renderMtrStations("");
+state.sta = "TSW"; /* 預設荃灣站，一開即睇到實時班次 */
+renderMtrStations("");
+loadMTR();
+renderLrtStations("");
+setTramDir("E");
+</script>
+</body>
+</html>
